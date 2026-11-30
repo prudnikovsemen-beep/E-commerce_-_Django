@@ -1,3 +1,4 @@
+<!-- products/templates/products/product_list.html -->
 {% extends "base.html" %}
 
 {% block title %}Каталог товаров{% endblock %}
@@ -5,12 +6,11 @@
 {% block content %}
 <h1>Каталог товаров</h1>
 
-<!-- Вот сюда вставляем кнопку/ссылку -->
 <p>
   <a href="{% url 'products:product_create' %}">Добавить товар</a>
 </p>
 
-{% for product in page_obj %}  {# или products, если пагинации ещё нет #}
+{% for product in page_obj %}
   <div class="product-card">
         <h3>{{ product.name }}</h3>
         {% if product.image %}
@@ -18,32 +18,21 @@
         {% endif %}
         <p>{{ product.description|truncatechars:100 }}</p>
         <p>Цена: {{ product.price }} ₽</p>
+
+        {% if product.owner == request.user %}
+            <a href="{% update 'products:product_update' product.pk %}">Редактировать</a>
+        {% endif %}
     </div>
 {% endfor %}
 
-{# Блок пагинации (если уже сделал) #}
 {% if page_obj.has_previous or page_obj.has_next %}
   <div class="pagination">
     {% if page_obj.has_previous %}
       <a href="?page={{ page_obj.previous_page_number }}">← Предыдущая</a>
     {% endif %}
-    <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
+    <span>Страница {{ page_obj.number }} code из {{ page_obj.paginator.num_pages }}</span>
     {% if page_obj.has_next %}
-      <a href="?page={{ page_obj.next_page_number }}">Следующая →</a>
-    {% endif %}
-  </div>
+      <a href="?page={{ page_obj.next_page_number }}">Следующая →</h2></a>
+    </div>
 {% endif %}
 {% endblock %}
-
-<div class="pagination">
-    {% if page_obj.has_previous %}
-        <a href="?page={{ page_obj.previous_page_number }}">← Предыдущая</a>
-    {% endif %}
-
-    <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
-
-    {% if page_obj.has_next %}
-        <a href="?page={{ page_obj.next_page_number }}">Следующая →</a>
-    {% endif %}
-</div>
-

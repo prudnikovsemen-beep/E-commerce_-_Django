@@ -1,3 +1,4 @@
+<!-- products/templates/products/product_detail.html -->
 {% extends 'base.html' %}
 
 {% block content %}
@@ -11,7 +12,14 @@
     <p><strong>Цена:</strong> {{ product.price }} ₽</p>
     <p><strong>Описание:</strong> {{ product.description }}</p>
 
-    <!-- Критерий: переходы обратно -->
+    <p><strong>Статус публикации:</strong> {% if product.is_published %}опубликован{% else %}не опубликован{% endif %}</p>
+
     <a href="{% url 'products:product_list' %}" class="btn">← Назад в каталог</a>
-</div>
-{% endblock %}
+
+    <!-- Кнопки по правам доступа -->
+    {% if product.owner == request.user %}
+        <a href="{% url 'products:product_update' product.pk %}" class="btn btn-primary">Редактировать</a>
+    {% endif %}
+
+    {% if product.owner == request.user or perms.products.delete_product %}
+        <a href="{% url 'products:product_delete' product.pk %}" class="btn btn-danger">Удалить</a
