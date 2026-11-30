@@ -20,7 +20,7 @@
         <p>Цена: {{ product.price }} ₽</p>
 
         {% if product.owner == request.user %}
-            <a href="{% update 'products:product_update' product.pk %}">Редактировать</a>
+            <a href="{% url 'products:product_update' product.pk %}">Редактировать</a>
         {% endif %}
     </div>
 {% endfor %}
@@ -30,9 +30,10 @@
     {% if page_obj.has_previous %}
       <a href="?page={{ page_obj.previous_page_number }}">← Предыдущая</a>
     {% endif %}
-    <span>Страница {{ page_obj.number }} code из {{ page_obj.paginator.num_pages }}</span>
+    <span>Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</span>
     {% if page_obj.has_next %}
-      <a href="?page={{ page_obj.next_page_number }}">Следующая →</h2></a>
-    </div>
+      <a href="?page={{ page_obj.next_page_number }}">Следующая →</a>
+    {% endif %}
+  </div>
 {% endif %}
 {% endblock %}

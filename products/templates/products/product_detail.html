@@ -22,4 +22,11 @@
     {% endif %}
 
     {% if product.owner == request.user or perms.products.delete_product %}
-        <a href="{% url 'products:product_delete' product.pk %}" class="btn btn-danger">Удалить</a
+        <a href="{% url 'products:product_delete' product.pk %}" class="btn btn-danger">Удалить</a>
+    {% endif %}
+
+    {% if perms.products.can_unpublish_product and product.is_published %}
+        <a href="{% url 'products:product_unpublish' product.pk %}" class="btn btn-warning">Отменить публикацию</a>
+    {% endif %}
+</div>
+{% endblock %}
