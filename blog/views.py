@@ -1,11 +1,12 @@
 # blog/views.py
 import re
 
-from django.core.mail import send_mail
-from django.urls import reverse_lazy
-from django.shortcuts import render
-from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 from django.conf import settings
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.core.mail import send_mail
+from django.shortcuts import render
+from django.urls import reverse_lazy
+from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 
 from blog.models import Blog, BlogSettings
 from catalog.models import Product
@@ -97,24 +98,30 @@ class BlogDetailView(DetailView):
             )
 
 
-class BlogCreateView(CreateView):
+class BlogCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     model = Blog
     # порядок важен: сначала тип, потом видео (если тип = видео), потом остальное
     fields = ("title", "type", "video_url", "content", "preview", "is_published")
     template_name = "blog/blog_form.html"
     success_url = reverse_lazy("blog:blog_list")
+    permission_required = "blog.add_blog"
+    raise_exception = True
 
 
-class BlogUpdateView(UpdateView):
+class BlogUpdateView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     model = Blog
     fields = ("title", "type", "video_url", "content", "preview", "is_published")
     template_name = "blog/blog_form.html"
+    permission_required = "blog.change_blog"
+    raise_exception = True
 
     def get_success_url(self):
         return reverse_lazy("blog:blog_detail", args=[self.object.pk])
 
 
-class BlogDeleteView(DeleteView):
+class BlogDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
     model = Blog
     template_name = "blog/blog_confirm_delete.html"
     success_url = reverse_lazy("blog:blog_list")
+    permission_required = "blog.delete_blog"
+    raise_exception = True

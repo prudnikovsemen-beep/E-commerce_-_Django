@@ -64,7 +64,29 @@
           <span class="text-danger">нет в наличии</span>
         {% endif %}
       </li>
+      <li><strong>Статус публикации:</strong>
+        {% if product.is_published %}
+          <span class="text-success">опубликован</span>
+        {% else %}
+          <span class="text-warning">не опубликован</span>
+        {% endif %}
+      </li>
     </ul>
+
+    <!-- Кнопки по правам доступа -->
+    <div class="mb-4 d-flex gap-2">
+      {% if product.owner == request.user %}
+        <a href="{% url 'catalog:product_update' product.pk %}" class="btn btn-primary">Редактировать</a>
+      {% endif %}
+
+      {% if product.owner == request.user or perms.catalog.delete_product %}
+        <a href="{% url 'catalog:product_delete' product.pk %}" class="btn btn-danger">Удалить</a>
+      {% endif %}
+
+      {% if perms.catalog.can_unpublish_product and product.is_published %}
+        <a href="{% url 'catalog:product_unpublish' product.pk %}" class="btn btn-warning">Отменить публикацию</a>
+      {% endif %}
+    </div>
 
     <a href="{% url 'catalog:product_list' %}" class="btn btn-outline-secondary">
       ← Назад в каталог

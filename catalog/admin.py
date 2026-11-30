@@ -1,3 +1,4 @@
+# catalog/admin.py
 from django.contrib import admin
 
 from .models import Category, Product, ContactInfo, ProductImage
@@ -10,8 +11,8 @@ class ProductImageInline(admin.TabularInline):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'price', 'category')
-    list_filter = ('category',)
+    list_display = ('id', 'name', 'price', 'category', 'owner', 'is_published')
+    list_filter = ('category', 'is_published')
     search_fields = ('name', 'description')
     inlines = (ProductImageInline,)
 
@@ -24,6 +25,9 @@ class ProductAdmin(admin.ModelAdmin):
         }),
         ("Основное фото", {
             "fields": ("image",),
+        }),
+        ("Публикация и владелец", {
+            "fields": ("is_published", "owner"),
         }),
         ("Служебные данные", {
             "classes": ("collapse",),   # блок свёрнут по умолчанию

@@ -19,7 +19,6 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'catalog',
     'blog',
-    'products',
     'users',
     'django_ckeditor_5',
 ]

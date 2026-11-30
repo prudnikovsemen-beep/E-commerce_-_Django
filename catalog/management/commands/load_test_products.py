@@ -1,3 +1,4 @@
+#catalog/management/commands/load_test_products.py
 from django.core.management.base import BaseCommand
 from catalog.models import Product, Category
 from django.utils import timezone

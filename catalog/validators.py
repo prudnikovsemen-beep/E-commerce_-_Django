@@ -1,3 +1,4 @@
+# catalog/validators.py
 from django.core.exceptions import ValidationError
 
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 МБ

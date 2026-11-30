@@ -1,4 +1,5 @@
 # catalog/models.py
+from django.conf import settings
 from django.db import models
 from django.utils.text import slugify
 from django.utils import timezone
@@ -60,6 +61,19 @@ class Product(models.Model):
     stock = models.PositiveIntegerField(default=0, verbose_name="Остаток на складе")
     is_active = models.BooleanField(default=True, verbose_name="В продаже")
 
+    # Задание 1: статус публикации
+    is_published = models.BooleanField("Опубликован", default=True)
+
+    # Задание 2: владелец продукта
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        verbose_name="Владелец",
+        related_name="products",
+    )
+
     # ВАЖНО: здесь тоже default=timezone.now (а не auto_now_add=True) — это исправит ошибку
     created_at = models.DateTimeField(default=timezone.now, verbose_name="Дата добавления")
     updated_at = models.DateTimeField(default=timezone.now, verbose_name="Дата обновления")
@@ -71,6 +85,9 @@ class Product(models.Model):
         indexes = [
             models.Index(fields=['category', '-created_at']),
             models.Index(fields=['name']),
+        ]
+        permissions = [
+            ("can_unpublish_product", "Может отменять публикацию продукта"),
         ]
 
     def save(self, *args, **kwargs):

@@ -1,9 +1,24 @@
+<!-- blog_detail.html -->
 {% extends 'base.html' %}
 
 {% block content %}
 <div class="container my-5">
     <!-- Поднавигация: Лента / Статьи / Видео -->
     {% include "blog/includes/blog_nav.html" %}
+
+    <!-- Кнопки управления: только у тех, кто может менять блог -->
+    {% if perms.blog.change_blog or perms.blog.delete_blog %}
+        <div class="mb-3">
+            {% if perms.blog.change_blog %}
+                <a href="{% url 'blog:blog_update' object.pk %}"
+                   class="btn btn-outline-primary btn-sm">Редактировать</a>
+            {% endif %}
+            {% if perms.blog.delete_blog %}
+                <a href="{% url 'blog:blog_delete' object.pk %}"
+                   class="btn btn-outline-danger btn-sm">Удалить</a>
+            {% endif %}
+        </div>
+    {% endif %}
 
     <!-- Заголовок и метаданные -->
     <h1 class="mb-2">{{ object.title }}</h1>

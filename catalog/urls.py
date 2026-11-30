@@ -1,9 +1,11 @@
+# catalog/urls.py
 from django.urls import path
 
 from catalog import views
 from catalog.views import (
     ProductListView, ProductDetailView, ProductCreateView,
     ProductUpdateView, ProductDeleteView, ContactsView, AllProductsView,
+    ProductUnpublishView,
 )
 
 app_name = "catalog"
@@ -17,5 +19,6 @@ urlpatterns = [
     path("create/", ProductCreateView.as_view(), name="product_create"),
     path("<int:pk>/update/", ProductUpdateView.as_view(), name="product_update"),
     path("<int:pk>/delete/", ProductDeleteView.as_view(), name="product_delete"),
+    path("<int:pk>/unpublish/", ProductUnpublishView.as_view(), name="product_unpublish"),
     path("contacts/", ContactsView.as_view(), name="contacts"),
 ]

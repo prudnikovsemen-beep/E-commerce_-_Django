@@ -1,10 +1,13 @@
 # catalog/views.py
 from django.urls import reverse_lazy
-from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, TemplateView
-from django.contrib.auth.mixins import LoginRequiredMixin
+from django.views.generic import (
+    ListView, DetailView, CreateView, UpdateView, DeleteView, TemplateView, View,
+)
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import render, get_object_or_404, redirect
 
-from django.shortcuts import render, get_object_or_404
-
+from .forms import ProductForm
 from .models import Product, ContactInfo, Category
 from blog.models import Blog
 
@@ -31,24 +34,57 @@ class ProductDetailView(LoginRequiredMixin, DetailView):
     context_object_name = "product"
 
 
-class ProductCreateView(LoginRequiredMixin, CreateView):
+class ProductCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView):
     model = Product
-    fields = ("name", "description", "price", "image")
+    form_class = ProductForm
     template_name = "catalog/product_form.html"
-    success_url = reverse_lazy("catalog:product_list")
+    permission_required = "catalog.add_product"
+    raise_exception = True
+    success_url = reverse_lazy("catalog:all_products")
+
+    def form_valid(self, form):
+        # Задание 2: автопривязка владельца
+        form.instance.owner = self.request.user
+        return super().form_valid(form)
 
 
 class ProductUpdateView(LoginRequiredMixin, UpdateView):
     model = Product
-    fields = ("name", "description", "price", "image")
+    form_class = ProductForm
     template_name = "catalog/product_form.html"
-    success_url = reverse_lazy("catalog:product_list")
+    success_url = reverse_lazy("catalog:all_products")
+
+    def dispatch(self, request, *args, **kwargs):
+        # Задание 2: редактировать может только владелец
+        product = self.get_object()
+        if product.owner != request.user:
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
 
 
 class ProductDeleteView(LoginRequiredMixin, DeleteView):
     model = Product
-    template_name = "catalog/product_confirm_delete.html"
-    success_url = reverse_lazy("catalog:product_list")
+    template_name = "catalog/product_delete.html"  # было product_confirm_delete.html
+    success_url = reverse_lazy("catalog:all_products")
+
+    def dispatch(self, request, *args, **kwargs):
+        product = self.get_object()
+        # Задание 1+2: владелец или модератор (право delete_product)
+        if product.owner != request.user and not request.user.has_perm("catalog.delete_product"):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+
+class ProductUnpublishView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    # Задание 1: отмена публикации
+    permission_required = "catalog.can_unpublish_product"
+    raise_exception = True
+
+    def get(self, request, pk):
+        product = get_object_or_404(Product, pk=pk)
+        product.is_published = False
+        product.save()
+        return redirect("catalog:product_detail", pk=product.pk)
 
 
 class ContactsView(TemplateView):
@@ -84,6 +120,7 @@ def category_detail_view(request, pk):
 
 class AllProductsView(ListView):
     model = Product
-    template_name = "catalog/all_products.html"
+    template_name = "catalog/product_list.html"  # было all_products.html
     context_object_name = "products"
     queryset = Product.objects.filter(is_active=True)
+    paginate_by = 6
