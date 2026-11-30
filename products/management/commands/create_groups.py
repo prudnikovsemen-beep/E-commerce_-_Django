@@ -21,11 +21,12 @@ class Command(BaseCommand):
 
         # --- Контент-менеджер (задание 3) ---
         managers, created = Group.objects.get_or_create(name="Контент-менеджер")
-        blog_ct = ContentType.objects.get(app_label="blog", model="blogentry")
+        blog_ct = ContentType.objects.get(app_label="blog", model="blog")
         for action in ("add", "change", "delete"):
             perm = Permission.objects.get(
-                content_type=blog_ct, codename=f"{action}_blogentry"
+                content_type=blog_ct, codename=f"{action}_blog"
             )
             managers.permissions.add(perm)
 
         self.stdout.write("Группы и права созданы")
+
