@@ -1,4 +1,4 @@
-<!-- catalog/templates/catalog/product_list.html  -->
+<!-- catalog/templates/catalog/product_list.html -->
 {% extends "base.html" %}
 
 {% block title %}Каталог товаров{% endblock %}
@@ -7,7 +7,7 @@
 <h1>Каталог товаров</h1>
 
 <p>
-  <a href="{% url 'products:product_create' %}">Добавить товар</a>
+  <a href="{% url 'catalog:product_create' %}">Добавить товар</a>
 </p>
 
 {% for product in page_obj %}
@@ -19,8 +19,8 @@
         <p>{{ product.description|truncatechars:100 }}</p>
         <p>Цена: {{ product.price }} ₽</p>
 
-        {% if product.owner == request.user %}
-            <a href="{% url 'products:product_update' product.pk %}">Редактировать</a>
+        {% if product.owner == request.user or perms.catalog.change_product %}
+            <a href="{% url 'catalog:product_update' product.pk %}">Редактировать</a>
         {% endif %}
     </div>
 {% endfor %}
