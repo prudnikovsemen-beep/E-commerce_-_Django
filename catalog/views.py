@@ -18,8 +18,8 @@ class ProductListView(ListView):
     context_object_name = "latest_products"
 
     def get_queryset(self):
-        # Только товары в продаже, последние 5
-        return Product.objects.filter(is_active=True).order_by("-created_at")[:5]
+        # Только товары в продаже и опубликованные, последние 5
+        return Product.objects.filter(is_active=True, is_published=True).order_by("-created_at")[:5]
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -78,11 +78,11 @@ class ProductDeleteView(LoginRequiredMixin, DeleteView):
 
 
 class ProductUnpublishView(LoginRequiredMixin, PermissionRequiredMixin, View):
-    # Задание 1: отмена публикации
+    # Задание 1: отмена публикации — только POST
     permission_required = "catalog.can_unpublish_product"
     raise_exception = True
 
-    def get(self, request, pk):
+    def post(self, request, pk):
         product = get_object_or_404(Product, pk=pk)
         product.is_published = False
         product.save()
@@ -101,7 +101,7 @@ class ContactsView(TemplateView):
 
 def catalog_view(request):
     categories = Category.objects.all()
-    products = Product.objects.filter(is_active=True).order_by("-created_at")[:4]
+    products = Product.objects.filter(is_active=True, is_published=True).order_by("-created_at")[:4]
 
     context = {
         "categories": categories,
@@ -112,7 +112,7 @@ def catalog_view(request):
 
 def category_detail_view(request, pk):
     category = get_object_or_404(Category, pk=pk)
-    products = Product.objects.filter(category=category, is_active=True)
+    products = Product.objects.filter(category=category, is_active=True, is_published=True)
     return render(
         request,
         "catalog/category_detail.html",
