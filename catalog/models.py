@@ -62,7 +62,7 @@ class Product(models.Model):
     is_active = models.BooleanField(default=True, verbose_name="В продаже")
 
     # Задание 1: статус публикации
-    is_published = models.BooleanField("Опубликован", default=True)
+    is_published = models.BooleanField("Опубликован", default=False,)
 
     # Задание 2: владелец продукта
     owner = models.ForeignKey(
