@@ -55,9 +55,11 @@ class ProductUpdateView(LoginRequiredMixin, UpdateView):
     success_url = reverse_lazy("catalog:all_products")
 
     def dispatch(self, request, *args, **kwargs):
-        # Задание 2: редактировать может только владелец
+        # Редактировать может владелец или модератор (право change_product)
         product = self.get_object()
-        if product.owner != request.user:
+        is_owner = product.owner_id == request.user.id
+        is_moderator = request.user.has_perm("catalog.change_product")
+        if not (is_owner or is_moderator):
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
@@ -122,5 +124,5 @@ class AllProductsView(ListView):
     model = Product
     template_name = "catalog/product_list.html"  # было all_products.html
     context_object_name = "products"
-    queryset = Product.objects.filter(is_active=True)
+    queryset = Product.objects.filter(is_active=True, is_published=True)
     paginate_by = 6
