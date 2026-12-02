@@ -5,28 +5,23 @@ from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):
-    help = "Создаёт группы «Модератор продуктов» и «Контент-менеджер» с правами"
+    help = "Создаёт группу модераторов товаров и назначает права"
 
     def handle(self, *args, **options):
-        # --- Модератор продуктов ---
-        moderators, created = Group.objects.get_or_create(name="Модератор продуктов")
-        ct = ContentType.objects.get(app_label="products", model="product")
-        can_unpublish = Permission.objects.get(
-            content_type=ct, codename="can_unpublish_product"
+        group, _ = Group.objects.get_or_create(
+            name="Модератор продуктов"
         )
-        can_delete = Permission.objects.get(
-            content_type=ct, codename="delete_product"
+        content_type = ContentType.objects.get(
+            app_label="catalog",
+            model="product",
         )
-        moderators.permissions.add(can_unpublish, can_delete)
-
-        # --- Контент-менеджер (задание 3) ---
-        managers, created = Group.objects.get_or_create(name="Контент-менеджер")
-        blog_ct = ContentType.objects.get(app_label="blog", model="blog")
-        for action in ("add", "change", "delete"):
-            perm = Permission.objects.get(
-                content_type=blog_ct, codename=f"{action}_blog"
-            )
-            managers.permissions.add(perm)
-
-        self.stdout.write("Группы и права созданы")
-
+        permissions = Permission.objects.filter(
+            content_type=content_type,
+            codename__in=(
+                "change_product",
+                "delete_product",
+                "can_unpublish_product",
+            ),
+        )
+        group.permissions.set(permissions)
+        self.stdout.write(self.style.SUCCESS("Группа и права созданы"))
