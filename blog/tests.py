@@ -1,4 +1,4 @@
-# blog/tests.py
+# blog/test.py
 import tempfile
 from io import BytesIO
 
