@@ -1,6 +1,7 @@
+# blog/admin.py
 from django.contrib import admin
 
-from .models import Blog, BlogSettings
+from .models import Blog, BlogSettings, Review
 
 
 @admin.register(Blog)
@@ -24,6 +25,21 @@ class BlogAdmin(admin.ModelAdmin):
             "description": "Только для типа «Видео». Вставляйте embed-ссылку с хостинга (VK, RuTube, YouTube), например https://rutube.ru/play/embed/...",
         }),
     )
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    list_display = ("id", "user", "publication", "rating", "created_at")
+    list_display_links = ("id", "publication")
+    list_filter = ("rating", "created_at", "publication__type")
+    search_fields = ("text", "user__username", "publication__title")
+    ordering = ("-created_at",)
+    # Текст отзыва не редактируем — только удаляем целиком при нарушении правил
+    readonly_fields = ("user", "publication", "rating", "text", "created_at")
+
+    def has_add_permission(self, request):
+        # Отзывы создаются только через сайт, не из админки
+        return False
 
 
 @admin.register(BlogSettings)
