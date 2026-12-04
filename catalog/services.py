@@ -1,0 +1,1 @@
+#catalog/services.py для логики по товарам
