@@ -84,5 +84,43 @@
             </div>
         </section>
     {% endif %}
+
+    <!-- ===== Блок отзывов (новое) ===== -->
+    <section class="mt-5 pt-4 border-top">
+        <h3 class="mb-3">Комментарии</h3>
+
+        <p>
+            Средний рейтинг: <strong>{{ average_rating }} / 5</strong>
+            (отзывов: {{ reviews_count }})
+            {% if is_popular %}
+                <span class="badge bg-success text-white">🔥 Популярная публикация</span>
+            {% endif %}
+        </p>
+
+        <!-- Форма отзыва: только для зарегистрированных пользователей -->
+        {% if review_form %}
+            <form method="post" class="mb-4">
+                {% csrf_token %}
+                {{ review_form.as_p }}
+                <button type="submit" class="btn btn-primary btn-sm">Оставить комментарий</button>
+            </form>
+        {% else %}
+            <p>
+                Оставлять отзывы могут только зарегистрированные пользователи.
+                <a href="{% url 'users:login' %}" class="btn btn-outline-secondary btn-sm">Войти</a>
+            </p>
+        {% endif %}
+
+        <!-- Список отзывов -->
+        {% for review in reviews %}
+            <div class="border-top py-2">
+                <strong>{{ review.user.username }}</strong> — оценка {{ review.rating }}/5
+                <p class="mb-1">{{ review.text }}</p>
+                <small class="text-muted">{{ review.created_at|date:"d.m.Y H:i" }}</small>
+            </div>
+        {% empty %}
+            <p class="text-muted">Отзывов пока нет. Будьте первым!</p>
+        {% endfor %}
+    </section>
 </div>
 {% endblock %}
