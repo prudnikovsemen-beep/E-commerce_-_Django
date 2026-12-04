@@ -1,15 +1,20 @@
 # blog/views.py
 import re
+
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.mail import send_mail
-from django.shortcuts import render
+from django.core.cache import cache
+from django.contrib import messages
+from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
+
 from blog.models import Blog, BlogSettings
+from blog.forms import ReviewForm
+from blog import services
 from catalog.models import Product
-from django.core.cache import cache
-from django.http import HttpResponse
+
 
 def my_view(request):
     # Попытка получить данные из кеша
@@ -20,8 +25,8 @@ def my_view(request):
         data = 'some expensive computation'
         cache.set('my_key', data, 60 * 15)  # Кешируем данные на 15 минут
 
-    # Возвращаем ответ с данными
     return HttpResponse(data)
+
 
 def home(request):
     latest_articles = Blog.objects.filter(is_published=True).order_by('-created_at')[:3]
@@ -42,34 +47,22 @@ class BlogListView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["settings"] = BlogSettings.objects.first()
+        # Средний рейтинг для каждой публикации из сервисного слоя
+        context["ratings"] = {
+            publication.pk: services.get_average_rating(publication)
+            for publication in context["object_list"]
+        }
         return context
 
 
-class BlogArticleListView(ListView):
-    model = Blog
-    template_name = "blog/blog_list.html"
-
+class BlogArticleListView(BlogListView):
     def get_queryset(self):
         return Blog.objects.filter(is_published=True, type="article").order_by("-created_at")
 
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["settings"] = BlogSettings.objects.first()
-        return context
 
-
-class BlogVideoListView(ListView):
-    model = Blog
-    template_name = "blog/blog_list.html"
-
+class BlogVideoListView(BlogListView):
     def get_queryset(self):
-        # ВИДЕО: только публикации типа "видео"
         return Blog.objects.filter(is_published=True, type="video").order_by("-created_at")
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["settings"] = BlogSettings.objects.first()
-        return context
 
 
 class BlogDetailView(DetailView):
@@ -93,11 +86,42 @@ class BlogDetailView(DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        found = self._find_related_products(self.object.title)
+        publication = self.object
+
+        found = self._find_related_products(publication.title)
         in_stock = found.filter(stock__gt=0, is_active=True)[:6]
         context["products_carousel"] = in_stock
         context["show_carousel"] = in_stock.exists()
+
+        # Данные отзывов — из сервисного слоя
+        context["average_rating"] = services.get_average_rating(publication)
+        context["reviews_count"] = services.get_reviews_count(publication)
+        context["is_popular"] = services.is_popular(publication)
+        context["reviews"] = publication.reviews.select_related("user")
+
+        # Форма отзыва — только для зарегистрированных пользователей
+        context["review_form"] = (
+            ReviewForm() if self.request.user.is_authenticated else None
+        )
         return context
+
+    def post(self, request, *args, **kwargs):
+        # Отзывы доступны только зарегистрированным пользователям
+        if not request.user.is_authenticated:
+            messages.error(request, "Оставлять отзывы могут только зарегистрированные пользователи.")
+            return redirect("users:login")
+
+        publication = self.get_object()
+        form = ReviewForm(request.POST)
+        if form.is_valid():
+            services.create_review(
+                request.user,
+                publication,
+                rating=form.cleaned_data["rating"],
+                text=form.cleaned_data["text"],
+            )
+            messages.success(request, "Спасибо за отзыв!")
+        return redirect("blog:blog_detail", pk=publication.pk)
 
     def _congratulate_if_needed(self, obj):
         if obj.views_count == 100:
