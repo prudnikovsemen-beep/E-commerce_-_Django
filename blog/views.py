@@ -1,16 +1,27 @@
 # blog/views.py
 import re
-
 from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.mail import send_mail
 from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
-
 from blog.models import Blog, BlogSettings
 from catalog.models import Product
+from django.core.cache import cache
+from django.http import HttpResponse
 
+def my_view(request):
+    # Попытка получить данные из кеша
+    data = cache.get('my_key')
+
+    # Если данные не найдены в кеше, выполняем вычисления и сохраняем результат в кеш
+    if not data:
+        data = 'some expensive computation'
+        cache.set('my_key', data, 60 * 15)  # Кешируем данные на 15 минут
+
+    # Возвращаем ответ с данными
+    return HttpResponse(data)
 
 def home(request):
     latest_articles = Blog.objects.filter(is_published=True).order_by('-created_at')[:3]
