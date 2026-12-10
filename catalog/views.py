@@ -5,29 +5,17 @@ from django.views.generic import (
 )
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import PermissionDenied
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import cache_page
 from django.shortcuts import render, get_object_or_404, redirect
 
 from .forms import ProductForm
 from .models import Product, ContactInfo, Category
+from .services import get_products_by_category_cached
 from blog.models import Blog
 
 
-class ProductListView(ListView):
-    model = Product
-    template_name = "catalog/home.html"
-    context_object_name = "latest_products"
-
-    def get_queryset(self):
-        # Только товары в продаже и опубликованные, последние 5
-        return Product.objects.filter(is_active=True, is_published=True).order_by("-created_at")[:5]
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        # Последние 3 опубликованные статьи блога для главной
-        context["latest_articles"] = Blog.objects.filter(is_published=True).order_by("-created_at")[:3]
-        return context
-
-
+@method_decorator(cache_page(60 * 5), name="dispatch")
 class ProductDetailView(LoginRequiredMixin, DetailView):
     model = Product
     template_name = "catalog/product_detail.html"
@@ -110,9 +98,18 @@ def catalog_view(request):
     return render(request, "catalog/catalog.html", context)
 
 
-def category_detail_view(request, pk):
-    category = get_object_or_404(Category, pk=pk)
-    products = Product.objects.filter(category=category, is_active=True, is_published=True)
+def category_detail_view(request, identifier):
+    """
+    Принимает ID или slug категории и отдаёт список её продуктов.
+    Данные берёт из сервиса с низкоуровневым кешированием.
+    """
+    if identifier.isdigit():
+        category = get_object_or_404(Category, pk=identifier)
+    else:
+        category = get_object_or_404(Category, slug=identifier)
+
+    products = get_products_by_category_cached(category)
+
     return render(
         request,
         "catalog/category_detail.html",
@@ -126,3 +123,19 @@ class AllProductsView(ListView):
     context_object_name = "products"
     queryset = Product.objects.filter(is_active=True, is_published=True)
     paginate_by = 6
+
+
+class ProductListView(ListView):
+    model = Product
+    template_name = "catalog/home.html"
+    context_object_name = "latest_products"
+
+    def get_queryset(self):
+        # Только товары в продаже и опубликованные, последние 5
+        return Product.objects.filter(is_active=True, is_published=True).order_by("-created_at")[:5]
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Последние 3 опубликованные статьи блога для главной
+        context["latest_articles"] = Blog.objects.filter(is_published=True).order_by("-created_at")[:3]
+        return context
